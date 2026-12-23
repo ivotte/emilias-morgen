@@ -46,26 +46,58 @@ export function erstellePlan(config) {
     };
   });
 
+  // Die erste Phase wird beim Start angesagt, alle weiteren nach der Uhr.
   const ansagen = [];
   phasen.forEach((p, phase) => {
+    if (phase === 0) return;
     ansagen.push({ zeit: p.start, art: "jetzt", phase, text: p.ansageJetzt });
     if (vorwarnung > 0) {
       ansagen.push({ zeit: p.start - vorwarnung * 60, art: "bald", phase, text: p.ansageBald });
     }
   });
-  const schluss = fuelle(config.ende.ansage ?? "Geschafft!", werte);
-  ansagen.push({ zeit: ende, art: "ende", text: schluss });
   // Bei gleicher Uhrzeit kommt „Jetzt …“ vor „Noch fünf Minuten …“.
   ansagen.sort((a, b) => a.zeit - b.zeit || (a.art === "bald") - (b.art === "bald"));
 
-  return { name, phasen, start: phasen[0].start, ende, ansagen, schluss: { ...config.ende, ansage: schluss } };
+  const fenster = {
+    von: config.startfenster?.von ? parseZeit(config.startfenster.von) : phasen[0].start - 3600,
+    bis: config.startfenster?.bis ? parseZeit(config.startfenster.bis) : ende - 60,
+  };
+  if (fenster.von > fenster.bis || fenster.bis >= ende) {
+    throw new Error("„startfenster“: „von“ muss vor „bis“ liegen und „bis“ vor „ende.zeit“.");
+  }
+
+  return {
+    name, phasen, start: phasen[0].start, ende, ansagen, fenster,
+    schluss: {
+      ...config.ende,
+      lob: fuelle(config.ende.lob ?? "Super, {name}!", werte),
+      maxUeberzug: (config.ende.maxUeberzugMinuten ?? 60) * 60,
+    },
+  };
 }
 
-/** Wo stehen wir gerade? art: "warten" | "phase" | "ende" */
+/** Darf man jetzt starten? "zuFrueh" | "ja" | "zuSpaet" (die Minute von „bis“ zählt noch mit) */
+export function startErlaubt(plan, jetzt) {
+  if (jetzt < plan.fenster.von) return "zuFrueh";
+  return jetzt < plan.fenster.bis + 60 ? "ja" : "zuSpaet";
+}
+
+/** Der Plan für einen konkreten Morgen: Wer früher startet, hat eine längere erste Phase. */
+export function planAb(plan, startZeit) {
+  if (startZeit >= plan.start) return plan;
+  const [erste, ...rest] = plan.phasen;
+  return { ...plan, start: startZeit, phasen: [{ ...erste, start: startZeit }, ...rest] };
+}
+
+/** Aktuelle Phase; nach dem Ende bleibt es die letzte, mit den überzogenen Sekunden. */
 export function zustand(plan, jetzt) {
-  if (jetzt < plan.start) return { art: "warten" };
-  if (jetzt >= plan.ende) return { art: "ende" };
-  return { art: "phase", index: plan.phasen.findIndex((p) => jetzt < p.ende) };
+  if (jetzt >= plan.ende) return { index: plan.phasen.length - 1, ueberzogen: jetzt - plan.ende };
+  return { index: plan.phasen.findIndex((p) => jetzt < p.ende), ueberzogen: null };
+}
+
+/** Überzogene Zeit als Minuten:Sekunden, z. B. "2:05" */
+export function formatDauer(sek) {
+  return `${Math.floor(sek / 60)}:${String(Math.floor(sek % 60)).padStart(2, "0")}`;
 }
 
 /**
@@ -73,10 +105,10 @@ export function zustand(plan, jetzt) {
  * gesperrt, werden veraltete Ansagen verschluckt, die aktuelle Phase aber nachgeholt.
  */
 export function faelligeAnsagen(plan, zuletzt, jetzt) {
-  const jetztIndex = zustand(plan, jetzt).index;
+  const { index, ueberzogen } = zustand(plan, jetzt);
   return plan.ansagen.filter((a) => {
     if (a.zeit <= zuletzt || a.zeit > jetzt) return false;
-    if (a.art === "jetzt") return a.phase === jetztIndex;
+    if (a.art === "jetzt") return a.phase === index && ueberzogen === null;
     return jetzt - a.zeit <= 45;
   });
 }

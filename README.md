@@ -6,7 +6,9 @@ Eine kleine Web-App (PWA), die ein Kind durch die Morgenroutine begleitet. Nach 
 - eine Sonne mit einem Strahl pro Minute: Vergangene Minuten leuchten golden, die letzten fünf sind korallrot,
 - unten den Weg durch den ganzen Morgen.
 
-Fünf Minuten vor jeder Phase sagt sie „Noch 5 Minuten bis …“, zum Start „Jetzt …“.
+Fünf Minuten vor jeder weiteren Phase sagt sie „Noch 5 Minuten bis …“, zum Beginn „Jetzt …“.
+
+Starten kann man von 6:00 bis 7:30 Uhr. Wer vor 7:00 Uhr startet, hat eine längere erste Phase, sonst geht es in der gerade laufenden Phase los. In der letzten Phase beendet der Knopf **Fertig!** die Routine: vor 7:40 Uhr mit Lob, danach ohne Kommentar. Ab 7:40 Uhr zählt die App hoch, wie lange die Zeit schon überschritten ist.
 
 ## Auf dem Handy installieren
 
@@ -23,19 +25,22 @@ Alles steht in [`config.json`](config.json). Jede Phase dauert bis zum Beginn de
 | --- | --- |
 | `name` | Name des Kindes (für Titel und Ansagen) |
 | `vorwarnungMinuten` | Wie lange vorher „Noch … Minuten“ kommt (0 = nie) |
+| `startfenster.von`, `bis` | Wann der Start-Knopf funktioniert |
 | `phasen[].start` | Beginn, z. B. `"07:25"` |
 | `phasen[].titel`, `symbol` | Überschrift und Emoji |
 | `phasen[].bild` | Was der Fuchs macht: `zaehne`, `fruehstueck`, `jacke` oder weglassen |
 | `phasen[].ansageBald`, `ansageJetzt` | Gesprochene Texte; `{minuten}` und `{name}` werden ersetzt |
 | `phasen[].schritte` | Optional: Aufgaben zum Abhaken |
 | `phasen[].spruch` | Optional: Text in der Sprechblase |
-| `ende` | Uhrzeit, Titel, Emoji und Ansage zum Schluss |
+| `ende.zeit` | Bis wann alles fertig sein soll |
+| `ende.titel`, `symbol`, `lob` | Überschrift, Emoji und gesprochenes Lob |
+| `ende.maxUeberzugMinuten` | Danach schaltet sich die Routine selbst ab, falls niemand „Fertig!“ drückt |
 
 Den Namen unter dem App-Symbol legt `manifest.webmanifest` fest (auf dem iPhone `apple-mobile-web-app-title` in `index.html`).
 
 ## Ausprobieren und entwickeln
 
-Nach dem Ende der Routine bietet **Start** einen Probelauf in zwei Minuten an. Außerdem lässt sich die Uhr über die Adresse stellen: `?jetzt=07:19:50`, wahlweise mit Zeitraffer `&tempo=10`.
+Nach dem Ende des Startfensters bietet **Start** einen Probelauf in zwei Minuten an. Außerdem lässt sich die Uhr über die Adresse stellen: `?jetzt=07:19:50`, wahlweise mit Zeitraffer `&tempo=10`.
 
 ```bash
 npm start   # http://localhost:8123

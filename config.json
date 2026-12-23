@@ -1,13 +1,13 @@
 {
   "name": "Emilia",
   "vorwarnungMinuten": 5,
+  "startfenster": { "von": "06:00", "bis": "07:30" },
   "phasen": [
     {
       "start": "07:00",
       "titel": "Fertig machen",
       "symbol": "🪥",
       "bild": "zaehne",
-      "ansageBald": "Noch {minuten} Minuten bis zum Zähneputzen, Anziehen und Kämmen.",
       "ansageJetzt": "Jetzt Zähne putzen, anziehen und kämmen!",
       "schritte": [
         { "symbol": "🪥", "text": "Zähne putzen" },
@@ -38,6 +38,7 @@
     "zeit": "07:40",
     "symbol": "🏫",
     "titel": "Geschafft!",
-    "ansage": "Geschafft! Tschüss, {name}, und einen schönen Tag!"
+    "lob": "Super, {name}!",
+    "maxUeberzugMinuten": 60
   }
 }

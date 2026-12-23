@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { erstellePlan, faelligeAnsagen, parseZeit, zustand } from "../routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, parseZeit, planAb, startErlaubt, zustand } from "../routine.js";
 
 const config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url)));
 const beispiel = {
   name: "Mia",
+  startfenster: { von: "06:00", bis: "07:30" },
   phasen: [
     { start: "07:00", titel: "A" },
     { start: "07:25", titel: "B" },
@@ -26,22 +27,32 @@ test("ein ganzer Morgen im Sekundentakt löst jede Ansage genau einmal aus", () 
     for (const a of faelligeAnsagen(plan, t, t + 1)) log.push([t + 1, a.art, a.phase]);
   }
   assert.deepEqual(log, [
-    [z("06:55"), "bald", 0],
-    [z("07:00"), "jetzt", 0],
     [z("07:20"), "bald", 1],
     [z("07:25"), "jetzt", 1],
     [z("07:30"), "bald", 2],
     [z("07:35"), "jetzt", 2],
-    [z("07:40"), "ende", undefined],
   ]);
 });
 
-test("Phasengrenzen", () => {
-  assert.equal(zustand(plan, z("06:59:59")).art, "warten");
+test("Phasengrenzen und Überziehen", () => {
   assert.equal(zustand(plan, z("07:00")).index, 0);
   assert.equal(zustand(plan, z("07:25")).index, 1);
-  assert.equal(zustand(plan, z("07:39:59")).index, 2);
-  assert.equal(zustand(plan, z("07:40")).art, "ende");
+  assert.deepEqual(zustand(plan, z("07:39:59")), { index: 2, ueberzogen: null });
+  assert.deepEqual(zustand(plan, z("07:40")), { index: 2, ueberzogen: 0 });
+  assert.equal(formatDauer(zustand(plan, z("07:42:05")).ueberzogen), "2:05");
+});
+
+test("starten geht von 6:00 bis einschließlich 7:30", () => {
+  const erwartet = { "05:59:59": "zuFrueh", "06:00": "ja", "07:30:59": "ja", "07:31": "zuSpaet" };
+  for (const [zeit, ergebnis] of Object.entries(erwartet)) assert.equal(startErlaubt(plan, z(zeit)), ergebnis, zeit);
+});
+
+test("früher Start verlängert nur die erste Phase", () => {
+  const frueh = planAb(plan, z("06:20"));
+  assert.deepEqual([frueh.phasen[0].start, frueh.phasen[0].ende], [z("06:20"), z("07:25")]);
+  assert.deepEqual(frueh.phasen.slice(1), plan.phasen.slice(1));
+  assert.equal(zustand(frueh, z("06:20")).index, 0);
+  assert.equal(planAb(plan, z("07:28")), plan);
 });
 
 test("nach einer Pause wird nur die aktuelle Phase nachgeholt", () => {
@@ -56,4 +67,5 @@ test("fehlerhafte Konfigurationen werden verständlich abgelehnt", () => {
   assert.throws(() => z("25:00"), /Ungültige Uhrzeit/);
   assert.throws(() => erstellePlan({ ...beispiel, ende: { zeit: "07:30" } }), /muss aber vor/);
   assert.throws(() => erstellePlan({ ...beispiel, phasen: [] }), /phasen/);
+  assert.throws(() => erstellePlan({ ...beispiel, startfenster: { von: "06:00", bis: "08:00" } }), /startfenster/);
 });

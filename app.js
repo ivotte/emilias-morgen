@@ -1,13 +1,13 @@
-import { erstellePlan, faelligeAnsagen, formatZeit, parseZeit, zustand } from "./routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, startErlaubt, zustand } from "./routine.js";
 
 const $ = (id) => document.getElementById(id);
 const fuchs = document.querySelector("#fuchs svg");
 const params = new URLSearchParams(location.search);
 
-let plan;
+let grundplan;        // aus config.json
+let plan;             // für heute, ggf. mit verlängerter erster Phase
 let takt = null;      // Intervall-ID, solange die Routine läuft
 let zuletzt = 0;      // Uhrzeit des letzten Takts
-let startZeit = 0;    // Uhrzeit, zu der „Start“ gedrückt wurde
 let gezeigt = "";     // zuletzt aufgebaute Ansicht
 let blaseTimer = 0;
 
@@ -43,7 +43,7 @@ function klang(toene, laut = 0.3) {
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.75);
   });
 }
-const KLANG = { bald: [660, 880], jetzt: [523, 659, 784, 1047], ende: [523, 659, 784, 1047, 1319] };
+const KLANG = { bald: [660, 880], jetzt: [523, 659, 784, 1047], lob: [523, 659, 784, 1047, 1319] };
 
 const aussprachen = new Set(); // Referenz halten, sonst bricht Chrome lange Ansagen ab
 function sprich(text) {
@@ -61,7 +61,7 @@ window.speechSynthesis?.getVoices(); // stößt das Laden der Stimmen an
 
 function sage(ansage) {
   klang(KLANG[ansage.art]);
-  setTimeout(() => takt || ansage.art === "ende" ? sprich(ansage.text) : null, KLANG[ansage.art].length * 170 + 350);
+  setTimeout(() => { if (takt) sprich(ansage.text); }, KLANG[ansage.art].length * 170 + 350);
   blase(ansage.text, true);
 }
 
@@ -164,7 +164,7 @@ function sonneZeigen(von, bis, t) {
   [...g.children].forEach((s, i) => {
     s.classList.toggle("an", i + 1 <= vorbei);
     s.classList.toggle("aktiv", i === Math.floor(vorbei));
-    s.classList.toggle("endspurt", n > 5 && bis - von <= 3600 && i >= n - 5);
+    s.classList.toggle("endspurt", n > 5 && (i + 0.5) / n > 1 - 300 / (bis - von));
   });
 }
 function zahlZeigen(rest) {
@@ -193,26 +193,18 @@ function wechsle(schluessel, { ansicht, titel, bild, schritte = [], ruhig = "" }
 }
 
 function zeichne(t) {
-  const z = zustand(plan, t);
+  const { index, ueberzogen } = zustand(plan, t);
+  const p = plan.phasen[index];
   $("uhr").textContent = `${formatZeit(t)} Uhr`;
   $("probe").hidden = !simulation;
   pfadZeigen(t);
   himmel(Math.min(1, Math.max(0, (t - plan.start) / (plan.ende - plan.start))));
-
-  if (z.art === "warten") {
-    wechsle("warten", { ansicht: "lauf", titel: "Gleich geht’s los", ruhig: `Um ${formatZeit(plan.start)} Uhr starten wir!` });
-    sonneZeigen(startZeit, plan.start, t);
-    zahlZeigen(plan.start - t);
-  } else if (z.art === "phase") {
-    const p = plan.phasen[z.index];
-    wechsle(`phase${z.index}`, { ansicht: "lauf", titel: p.titel, bild: p.bild, schritte: p.schritte, ruhig: p.spruch ?? p.ansageJetzt });
-    sonneZeigen(p.start, p.ende, t);
-    zahlZeigen(p.ende - t);
-  } else {
-    wechsle("ende", { ansicht: "ende", titel: plan.schluss.titel ?? "Geschafft!", bild: "ende", ruhig: plan.schluss.ansage });
-    sonneZeigen(plan.phasen.at(-1).start, plan.ende, plan.ende);
-    setzeZahl("", "🌟", "");
-  }
+  wechsle(`phase${index}`, { ansicht: "lauf", titel: p.titel, bild: p.bild, schritte: p.schritte, ruhig: p.spruch ?? p.ansageJetzt });
+  $("fertig").hidden = index !== plan.phasen.length - 1;
+  document.body.classList.toggle("ueberzogen", ueberzogen !== null);
+  sonneZeigen(p.start, p.ende, Math.min(t, p.ende));
+  if (ueberzogen === null) zahlZeigen(p.ende - t);
+  else setzeZahl("schon", formatDauer(ueberzogen), "Minuten drüber");
 }
 
 function hopp() {
@@ -229,45 +221,95 @@ function konfetti() {
 
 function tick() {
   const t = jetzt();
+  if (t >= plan.ende + plan.schluss.maxUeberzug) { vergissLauf(); startseite(); return; } // vergessen auszuschalten
   zeichne(t);
-  const ansagen = faelligeAnsagen(plan, zuletzt, t);
+  faelligeAnsagen(plan, zuletzt, t).forEach((a, i) => setTimeout(() => { if (takt) sage(a); }, i * 1500));
   zuletzt = t;
-  const fertig = t >= plan.ende;
-  if (fertig) anhalten();
-  ansagen.forEach((a, i) => setTimeout(() => sage(a), i * 1500));
-  if (fertig && ansagen.length) konfetti();
 }
 function anhalten() {
   clearInterval(takt); takt = null;
   wachhalter?.release().catch(() => {}); wachhalter = null;
 }
+
+// Merkt sich den heutigen Start: Lädt das Handy die App nach Ende des Startfensters
+// neu oder wird versehentlich ✕ gedrückt, kann man trotzdem weitermachen.
+const heute = () => new Date().toDateString();
+function merkeLauf(start) {
+  if (simulation) return;
+  try { localStorage.setItem("lauf", JSON.stringify({ tag: heute(), start })); } catch { /* privater Modus */ }
+}
+function vergissLauf() {
+  if (simulation) return;
+  try { localStorage.removeItem("lauf"); } catch { /* privater Modus */ }
+}
+function offenerLauf(t) {
+  if (simulation) return null;
+  try {
+    const lauf = JSON.parse(localStorage.getItem("lauf"));
+    return lauf?.tag === heute() && lauf.start <= t && t < grundplan.ende + grundplan.schluss.maxUeberzug ? lauf.start : null;
+  } catch { return null; }
+}
+
 function starten() {
   tonBereit();
   const t = jetzt();
-  if (t >= plan.ende) { vorbei(); return; }
-  startZeit = zuletzt = t;
+  const begonnen = offenerLauf(t);
+  const erlaubt = startErlaubt(grundplan, t);
+  if (begonnen === null && erlaubt !== "ja") { nichtJetzt(erlaubt); return; }
+  plan = planAb(grundplan, begonnen ?? t);
+  merkeLauf(begonnen ?? t);
+  pfadBauen();
+  zuletzt = t;
   gezeigt = "";
   takt = setInterval(tick, 250);
   bleibWach();
   tick();
-  const z = zustand(plan, t);
-  const text = z.art === "phase" ? plan.phasen[z.index].ansageJetzt : `Um ${formatZeit(plan.start)} Uhr geht es los.`;
   // Direkt im Tipp auf „Start“ sprechen: Nur so erlaubt das iPhone spätere Ansagen.
+  const text = plan.phasen[zustand(plan, t).index].ansageJetzt;
   sprich(`Guten Morgen${plan.name ? ", " + plan.name : ""}! ${text}`);
   blase(text, true);
 }
-function vorbei() {
-  $("blase").replaceChildren(`Für heute sind wir fertig. Morgen um ${formatZeit(plan.start)} Uhr geht’s weiter! `);
+function nichtJetzt(grund) {
+  const { von, bis } = grundplan.fenster;
+  $("blase").replaceChildren(grund === "zuFrueh"
+    ? `Pssst, noch ein bisschen schlafen! Ab ${formatZeit(von)} Uhr kannst du starten.`
+    : `Starten kannst du morgens von ${formatZeit(von)} bis ${formatZeit(bis)} Uhr.`);
+  if (grund === "zuFrueh") return;
   const b = document.createElement("button");
   b.type = "button"; b.className = "probelauf"; b.textContent = "Probelauf (2 Minuten)";
-  b.onclick = () => { simuliere(plan.start - 60, Math.max(1, (plan.ende - plan.start + 60) / 120)); starten(); };
+  b.onclick = () => { simuliere(grundplan.start, Math.max(1, (grundplan.ende - grundplan.start) / 120)); starten(); };
   $("blase").append(b);
 }
+
+/** „Fertig!“ in der letzten Phase: Lob, wenn es rechtzeitig war, sonst kommentarlos zurück. */
+function fertig() {
+  if (!takt) return;
+  const rechtzeitig = jetzt() < plan.ende;
+  vergissLauf();
+  if (!rechtzeitig) { startseite(); return; }
+  anhalten();
+  window.speechSynthesis?.cancel();
+  $("fertig").hidden = true;
+  const { titel = "Geschafft!", lob } = plan.schluss;
+  wechsle("ende", { ansicht: "ende", titel, bild: "ende", ruhig: lob });
+  setzeZahl("", "🌟", "");
+  pfadZeigen(plan.ende);
+  sonneZeigen(plan.phasen.at(-1).start, plan.ende, plan.ende);
+  klang(KLANG.lob);
+  setTimeout(() => { if (gezeigt === "ende") sprich(lob); }, 900);
+  hopp();
+  konfetti();
+}
+
 function startseite() {
   anhalten();
   window.speechSynthesis?.cancel();
   simulation = null;
   testUhr();
+  plan = grundplan;
+  pfadBauen();
+  $("fertig").hidden = true;
+  document.body.classList.remove("ueberzogen");
   const name = plan.name;
   wechsle("start", { ansicht: "start", titel: name ? `${name}${/[sßxz]$/i.test(name) ? "’" : "s"} Morgen` : "Guten Morgen", bild: "schlaf", ruhig: "Weck mich mit dem Startknopf!" });
   himmel(0);
@@ -283,14 +325,14 @@ function testUhr() {
 
 $("start").onclick = starten;
 $("stopp").onclick = startseite;
+$("fertig").onclick = fertig;
 $("fuchs").onclick = () => { hopp(); klang([880, 1175, 988], 0.12); };
 setInterval(() => { if (!takt && gezeigt === "start") $("uhr").textContent = `${formatZeit(jetzt())} Uhr`; }, 1000);
 
 try {
   const antwort = await fetch("config.json");
   if (!antwort.ok) throw new Error("config.json wurde nicht gefunden.");
-  plan = erstellePlan(await antwort.json());
-  pfadBauen();
+  grundplan = erstellePlan(await antwort.json());
   startseite();
 } catch (fehler) {
   $("blase").textContent = `Fehler in der Konfiguration: ${fehler.message}`;
