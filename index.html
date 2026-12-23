@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Emilias Morgen</title>
+<meta name="description" content="Begleitet Kinder Schritt für Schritt durch die Morgenroutine.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a2360">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Emilias Morgen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-ansicht="start">
+<div class="sterne" aria-hidden="true"></div>
+
+<svg class="huegel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+  <path class="h1" d="M0 90 C70 30 130 40 200 80 S330 110 400 50 V300 H0Z"/>
+  <path class="h2" d="M0 130 C90 70 190 90 260 115 S360 130 400 105 V300 H0Z"/>
+  <path class="h3" d="M0 205 C110 180 260 215 400 190 V300 H0Z"/>
+</svg>
+
+<main>
+  <header>
+    <p class="uhr"><span id="uhr"></span><span id="probe" hidden>Probelauf</span></p>
+    <button id="stopp" type="button" aria-label="Beenden">✕</button>
+    <h1 id="titel">Emilias Morgen</h1>
+  </header>
+
+  <section class="sonne">
+    <svg id="sonne" viewBox="-160 -160 320 320" role="img" aria-labelledby="sonnentext">
+      <title id="sonnentext"></title>
+      <g id="strahlen"></g>
+      <circle class="scheibe" r="98"/>
+    </svg>
+    <div class="zahl" aria-hidden="true"><small id="vor">noch</small><b id="zahl"></b><small id="einheit"></small></div>
+    <button id="start" type="button">Start</button>
+  </section>
+
+  <section class="buehne">
+    <button id="fuchs" type="button" aria-label="Fuchs">
+    <svg viewBox="0 0 240 262" data-bild="schlaf" aria-hidden="true">
+      <ellipse class="schatten" cx="122" cy="250" rx="72" ry="8"/>
+      <g class="schwanz">
+        <path fill="#e8742c" d="M150 226 C205 246 240 200 218 134 C206 158 188 172 156 180Z"/>
+        <path fill="#fff4e2" d="M218 134 C228 164 226 184 219 200 C213 188 204 182 194 164 C204 156 212 147 218 134Z"/>
+      </g>
+      <g class="koerper">
+        <g class="nur-jacke nur-ende"><rect x="64" y="160" width="112" height="76" rx="24" fill="#d8375f"/></g>
+        <ellipse cx="98" cy="244" rx="21" ry="11" fill="#5a2c22"/><ellipse cx="142" cy="244" rx="21" ry="11" fill="#5a2c22"/>
+        <path fill="#e8742c" d="M120 134 C160 134 172 180 170 212 C168 238 150 244 120 244 C90 244 72 238 70 212 C68 180 80 134 120 134Z"/>
+        <ellipse cx="120" cy="204" rx="31" ry="36" fill="#fff4e2"/>
+        <g class="nur-jacke nur-ende">
+          <path fill="#ffc933" d="M120 138 C164 138 178 184 176 226 Q120 242 64 226 C62 184 76 138 120 138Z"/>
+          <path d="M120 150V233" stroke="#c98a00" stroke-width="3"/>
+          <g fill="#fff"><circle cx="131" cy="180" r="4.5"/><circle cx="131" cy="200" r="4.5"/><circle cx="131" cy="220" r="4.5"/></g>
+          <path d="M88 150 C82 170 82 190 84 206 M152 150 C158 170 158 190 156 206" stroke="#d8375f" stroke-width="9" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="kopf">
+          <path fill="#e8742c" d="M120 160 C92 160 44 128 38 90 C36 72 46 60 53 53 L49 15 C49 5 59 3 65 9 L96 40 Q120 34 144 40 L175 9 C181 3 191 5 191 15 L187 53 C194 60 204 72 202 90 C196 128 148 160 120 160Z"/>
+          <path fill="#5a2c22" d="M60 48 L57 21 L79 42Z M180 48 L183 21 L161 42Z"/>
+          <path fill="#fff4e2" d="M120 160 C92 160 44 128 38 90 C70 88 106 100 120 130 C134 100 170 88 202 90 C196 128 148 160 120 160Z"/>
+          <g class="augen-auf"><g class="blinzeln"><circle cx="87" cy="87" r="9" fill="#33191a"/><circle cx="153" cy="87" r="9" fill="#33191a"/><circle cx="90" cy="83.500" r="3" fill="#fff"/><circle cx="156" cy="83.500" r="3" fill="#fff"/></g></g>
+          <path class="augen-zu" d="M76 88 Q87 97 98 88 M142 88 Q153 97 164 88" fill="none" stroke="#33191a" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#f79a8b" opacity=".7"><ellipse cx="68" cy="112" rx="10" ry="6"/><ellipse cx="172" cy="112" rx="10" ry="6"/></g>
+          <path d="M120 134 V142 M108 143 Q114 150 120 143 Q126 150 132 143" fill="none" stroke="#33191a" stroke-width="3.500" stroke-linecap="round"/>
+          <ellipse cx="120" cy="130" rx="11" ry="8" fill="#33191a"/>
+          <g class="nur-schlaf">
+            <path fill="#6a5bd0" d="M76 42 C88 2 150 -8 196 34 C202 46 204 58 200 70 C188 48 172 40 160 44 Z"/>
+            <path d="M74 44 Q118 26 164 46" stroke="#fff4e2" stroke-width="13" stroke-linecap="round" fill="none"/>
+            <circle cx="201" cy="74" r="12" fill="#fff4e2"/>
+          </g>
+        </g>
+        <g class="arme" fill="none" stroke-linecap="round" stroke-width="19">
+          <path class="arm-links" stroke="#cf6120" d="M82 176 Q66 196 78 216"/>
+          <path class="arm-rechts" stroke="#cf6120" d="M158 176 Q174 196 162 216"/>
+          <g class="nur-zaehne putzen">
+            <path stroke="#cf6120" d="M160 180 Q190 174 178 154"/>
+            <path d="M180 149 L124 145" stroke="#22a6a1" stroke-width="7"/>
+            <path d="M126 139 H142" stroke="#fff" stroke-width="8" stroke-linecap="butt"/>
+          </g>
+          <path class="nur-ende winken" stroke="#ffc933" d="M162 176 Q196 172 204 134"/>
+        </g>
+        <g class="nur-zaehne schaum" fill="#fff"><circle cx="110" cy="149" r="7"/><circle cx="121" cy="153" r="8"/><circle cx="133" cy="150" r="6"/><circle cx="98" cy="158" r="4"/></g>
+        <g class="nur-fruehstueck">
+          <path d="M150 188 L168 152" stroke="#c9d3e6" stroke-width="7" stroke-linecap="round"/>
+          <ellipse cx="120" cy="190" rx="46" ry="11" fill="#fffaf0"/>
+          <g fill="#e2a03f"><circle cx="98" cy="188" r="6"/><circle cx="114" cy="192" r="6"/><circle cx="128" cy="186" r="6"/><circle cx="143" cy="191" r="5"/></g><circle cx="107" cy="184" r="5" fill="#d8375f"/><circle cx="137" cy="184" r="4.500" fill="#d8375f"/>
+          <path d="M74 190 Q120 212 166 190 C164 220 146 232 120 232 C94 232 76 220 74 190Z" fill="#22a6a1"/>
+          <g fill="#cf6120"><circle cx="78" cy="208" r="11"/><circle cx="162" cy="208" r="11"/></g>
+        </g>
+      </g>
+      <g class="nur-schlaf zzz" fill="#fff" font-weight="800"><text x="196" y="112" font-size="22">z</text><text x="212" y="92" font-size="28">z</text></g>
+    </svg>
+    </button>
+    <div class="neben">
+      <p id="blase"></p>
+      <ul id="schritte"></ul>
+    </div>
+  </section>
+
+  <ol id="pfad" aria-label="Der ganze Morgen"></ol>
+</main>
+
+<div id="konfetti" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pfote" viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="4.500" cy="10" r="2.600"/><circle cx="9.500" cy="5.500" r="2.700"/><circle cx="14.500" cy="5.500" r="2.700"/><circle cx="19.500" cy="10" r="2.600"/></symbol>
+</svg>
+<script type="module" src="app.js"></script>
+</body>
+</html>

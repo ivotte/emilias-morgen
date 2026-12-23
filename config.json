@@ -1,0 +1,43 @@
+{
+  "name": "Emilia",
+  "vorwarnungMinuten": 5,
+  "phasen": [
+    {
+      "start": "07:00",
+      "titel": "Fertig machen",
+      "symbol": "🪥",
+      "bild": "zaehne",
+      "ansageBald": "Noch {minuten} Minuten bis zum Zähneputzen, Anziehen und Kämmen.",
+      "ansageJetzt": "Jetzt Zähne putzen, anziehen und kämmen!",
+      "schritte": [
+        { "symbol": "🪥", "text": "Zähne putzen" },
+        { "symbol": "👕", "text": "Anziehen" },
+        { "symbol": "🎀", "text": "Kämmen" }
+      ]
+    },
+    {
+      "start": "07:25",
+      "titel": "Frühstück",
+      "symbol": "🥣",
+      "bild": "fruehstueck",
+      "ansageBald": "Noch {minuten} Minuten bis zum Frühstück.",
+      "ansageJetzt": "Jetzt gibt es Frühstück!",
+      "spruch": "Guten Appetit!"
+    },
+    {
+      "start": "07:35",
+      "titel": "Jacke an und los!",
+      "symbol": "🧥",
+      "bild": "jacke",
+      "ansageBald": "Noch {minuten} Minuten bis: Jacke an und los!",
+      "ansageJetzt": "Jetzt Jacke an und los!",
+      "spruch": "Hast du alles dabei?"
+    }
+  ],
+  "ende": {
+    "zeit": "07:40",
+    "symbol": "🏫",
+    "titel": "Geschafft!",
+    "ansage": "Geschafft! Tschüss, {name}, und einen schönen Tag!"
+  }
+}
