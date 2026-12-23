@@ -39,7 +39,7 @@ Alles steht in [`config.json`](config.json). Jede Phase dauert bis zum Beginn de
 
 ### Stimme
 
-Die Ansagen sind mit [ElevenLabs](https://elevenlabs.io) vorab erzeugt und liegen in `audio/`. Uhrzeiten kann man einfach ändern. Ändert sich dagegen ein gesprochener Text, der Name oder `vorwarnungMinuten`, spricht dafür die Stimme des Geräts, bis die Ansagen neu erzeugt sind:
+Die Ansagen sind mit [ElevenLabs](https://elevenlabs.io) vorab erzeugt und liegen in `audio/`. Uhrzeiten kann man einfach ändern. Ändert sich dagegen ein gesprochener Text, der Name oder `vorwarnungMinuten`, spricht wieder die Stimme des Geräts (für alle Ansagen), bis die Ansagen neu erzeugt sind:
 
 ```bash
 npm run ansagen               # fehlende Ansagen erzeugen

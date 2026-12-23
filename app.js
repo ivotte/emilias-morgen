@@ -1,4 +1,4 @@
-import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, startErlaubt, zustand } from "./routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, sprechtexte, startErlaubt, zustand } from "./routine.js";
 
 const $ = (id) => document.getElementById(id);
 const fuchs = document.querySelector("#fuchs svg");
@@ -58,20 +58,23 @@ async function ladeAufnahmen() {
   }));
 }
 
+// Entweder nur Aufnahmen oder nur die Gerätestimme: Auf dem iPhone übernimmt die Gerätestimme
+// den Tonkanal und schaltet alles andere stumm, ohne dass der AudioContext es meldet.
+let mitAufnahmen = false;
 let stimmLauf = 0;    // wird erhöht, um laufende Ansagen abzubrechen
 let quellen = [];
 function schweig() {
   stimmLauf++;
   quellen.forEach((q) => { try { q.stop(); } catch { /* schon zu Ende */ } });
   quellen = [];
-  window.speechSynthesis?.cancel();
+  if (!mitAufnahmen) window.speechSynthesis?.cancel();
 }
 
 /** Spricht die Texte nacheinander: mit den Aufnahmen, sonst mit der Stimme des Geräts. */
 async function sprich(...texte) {
   const lauf = stimmLauf;
   const puffer = texte.map((t) => aufnahmen.get(t));
-  if (audio && puffer.every(Boolean)) {
+  if (audio && mitAufnahmen) {
     if (audio.state !== "running") {
       await Promise.race([audio.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 800))]);
     }
@@ -302,6 +305,7 @@ function starten() {
   const erlaubt = startErlaubt(grundplan, t);
   if (begonnen === null && erlaubt !== "ja") { nichtJetzt(erlaubt); return; }
   plan = planAb(grundplan, begonnen ?? t);
+  mitAufnahmen = sprechtexte(plan).every((text) => aufnahmen.has(text));
   merkeLauf(begonnen ?? t);
   pfadBauen();
   zuletzt = t;
@@ -310,7 +314,7 @@ function starten() {
   bleibWach();
   tick();
   const text = plan.phasen[zustand(plan, t).index].ansageJetzt;
-  sprichGeraet(" "); // Nur ein Sprechen direkt im Tipp erlaubt dem iPhone spätere Ansagen mit der Gerätestimme.
+  // Die Gerätestimme muss auf dem iPhone direkt im Tipp auf „Start“ loslegen, sonst bleibt sie später stumm.
   sprich(plan.gruss, text);
   blase(text, true);
 }
