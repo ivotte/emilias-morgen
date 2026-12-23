@@ -1,10 +1,16 @@
 // Netz zuerst (damit Änderungen an config.json sofort ankommen), sonst der gespeicherte Stand.
 const CACHE = "emilias-morgen";
-const DATEIEN = ["./", "app.js", "routine.js", "style.css", "config.json", "manifest.webmanifest", "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const DATEIEN = ["./", "app.js", "routine.js", "style.css", "config.json", "audio/index.json", "manifest.webmanifest", "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: "reload" })))));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    const lade = (dateien) => c.addAll(dateien.map((d) => new Request(d, { cache: "reload" })));
+    await lade(DATEIEN);
+    const ansagen = await (await c.match("audio/index.json")).json();
+    await lade(Object.values(ansagen).map((d) => `audio/${d}`));
+  })());
 });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 

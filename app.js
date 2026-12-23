@@ -45,8 +45,53 @@ function klang(toene, laut = 0.3) {
 }
 const KLANG = { bald: [660, 880], jetzt: [523, 659, 784, 1047], lob: [523, 659, 784, 1047, 1319] };
 
+// Vorab erzeugte Ansagen (audio/, siehe scripts/ansagen.mjs): Text → AudioBuffer
+const aufnahmen = new Map();
+async function ladeAufnahmen() {
+  const index = await (await fetch("audio/index.json")).json();
+  const decoder = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+  await Promise.all(Object.entries(index).map(async ([text, datei]) => {
+    try {
+      const antwort = await fetch(`audio/${datei}`);
+      if (antwort.ok) aufnahmen.set(text, await decoder.decodeAudioData(await antwort.arrayBuffer()));
+    } catch (fehler) { console.warn("Aufnahme fehlt:", text, fehler); }
+  }));
+}
+
+let stimmLauf = 0;    // wird erhöht, um laufende Ansagen abzubrechen
+let quellen = [];
+function schweig() {
+  stimmLauf++;
+  quellen.forEach((q) => { try { q.stop(); } catch { /* schon zu Ende */ } });
+  quellen = [];
+  window.speechSynthesis?.cancel();
+}
+
+/** Spricht die Texte nacheinander: mit den Aufnahmen, sonst mit der Stimme des Geräts. */
+async function sprich(...texte) {
+  const lauf = stimmLauf;
+  const puffer = texte.map((t) => aufnahmen.get(t));
+  if (audio && puffer.every(Boolean)) {
+    if (audio.state !== "running") {
+      await Promise.race([audio.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 800))]);
+    }
+    if (lauf !== stimmLauf) return;
+    if (audio.state === "running") {
+      let t = audio.currentTime + 0.05;
+      quellen = puffer.map((p) => {
+        const q = audio.createBufferSource();
+        q.buffer = p; q.connect(audio.destination); q.start(t);
+        t += p.duration + 0.15;
+        return q;
+      });
+      return;
+    }
+  }
+  sprichGeraet(texte.join(" "));
+}
+
 const aussprachen = new Set(); // Referenz halten, sonst bricht Chrome lange Ansagen ab
-function sprich(text) {
+function sprichGeraet(text) {
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "de-DE"; u.rate = 0.95; u.pitch = 1.1;
@@ -264,9 +309,9 @@ function starten() {
   takt = setInterval(tick, 250);
   bleibWach();
   tick();
-  // Direkt im Tipp auf „Start“ sprechen: Nur so erlaubt das iPhone spätere Ansagen.
   const text = plan.phasen[zustand(plan, t).index].ansageJetzt;
-  sprich(`Guten Morgen${plan.name ? ", " + plan.name : ""}! ${text}`);
+  sprichGeraet(" "); // Nur ein Sprechen direkt im Tipp erlaubt dem iPhone spätere Ansagen mit der Gerätestimme.
+  sprich(plan.gruss, text);
   blase(text, true);
 }
 function nichtJetzt(grund) {
@@ -288,7 +333,7 @@ function fertig() {
   vergissLauf();
   if (!rechtzeitig) { startseite(); return; }
   anhalten();
-  window.speechSynthesis?.cancel();
+  schweig();
   $("fertig").hidden = true;
   const { titel = "Geschafft!", lob } = plan.schluss;
   wechsle("ende", { ansicht: "ende", titel, bild: "ende", ruhig: lob });
@@ -303,7 +348,7 @@ function fertig() {
 
 function startseite() {
   anhalten();
-  window.speechSynthesis?.cancel();
+  schweig();
   simulation = null;
   testUhr();
   plan = grundplan;
@@ -326,6 +371,7 @@ function testUhr() {
 $("start").onclick = starten;
 $("stopp").onclick = startseite;
 $("fertig").onclick = fertig;
+document.addEventListener("pointerdown", () => { if (takt) tonBereit(); });
 $("fuchs").onclick = () => { hopp(); klang([880, 1175, 988], 0.12); };
 setInterval(() => { if (!takt && gezeigt === "start") $("uhr").textContent = `${formatZeit(jetzt())} Uhr`; }, 1000);
 
@@ -334,6 +380,7 @@ try {
   if (!antwort.ok) throw new Error("config.json wurde nicht gefunden.");
   grundplan = erstellePlan(await antwort.json());
   startseite();
+  ladeAufnahmen().catch(console.warn);
 } catch (fehler) {
   $("blase").textContent = `Fehler in der Konfiguration: ${fehler.message}`;
   $("start").disabled = true;

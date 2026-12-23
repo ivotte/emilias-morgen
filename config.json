@@ -1,5 +1,6 @@
 {
   "name": "Emilia",
+  "stimme": { "id": "N6qqKFFNwjlxdW6BXD71", "modell": "eleven_v4" },
   "vorwarnungMinuten": 5,
   "startfenster": { "von": "06:00", "bis": "07:30" },
   "phasen": [

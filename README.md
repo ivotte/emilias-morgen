@@ -24,6 +24,7 @@ Alles steht in [`config.json`](config.json). Jede Phase dauert bis zum Beginn de
 | Feld | Bedeutung |
 | --- | --- |
 | `name` | Name des Kindes (für Titel und Ansagen) |
+| `stimme.id`, `modell` | Stimme und Modell bei ElevenLabs |
 | `vorwarnungMinuten` | Wie lange vorher „Noch … Minuten“ kommt (0 = nie) |
 | `startfenster.von`, `bis` | Wann der Start-Knopf funktioniert |
 | `phasen[].start` | Beginn, z. B. `"07:25"` |
@@ -36,6 +37,17 @@ Alles steht in [`config.json`](config.json). Jede Phase dauert bis zum Beginn de
 | `ende.titel`, `symbol`, `lob` | Überschrift, Emoji und gesprochenes Lob |
 | `ende.maxUeberzugMinuten` | Danach schaltet sich die Routine selbst ab, falls niemand „Fertig!“ drückt |
 
+### Stimme
+
+Die Ansagen sind mit [ElevenLabs](https://elevenlabs.io) vorab erzeugt und liegen in `audio/`. Uhrzeiten kann man einfach ändern. Ändert sich dagegen ein gesprochener Text, der Name oder `vorwarnungMinuten`, spricht dafür die Stimme des Geräts, bis die Ansagen neu erzeugt sind:
+
+```bash
+npm run ansagen               # fehlende Ansagen erzeugen
+npm run ansagen -- --stimme   # andere Stimme aussuchen
+```
+
+Der API-Schlüssel wird dabei verdeckt abgefragt und nicht gespeichert. Er darf nie in dieses Repository.
+
 Den Namen unter dem App-Symbol legt `manifest.webmanifest` fest (auf dem iPhone `apple-mobile-web-app-title` in `index.html`).
 
 ## Ausprobieren und entwickeln
@@ -47,4 +59,4 @@ npm start   # http://localhost:8123
 npm test    # Tests der Ablauf-Logik (Node ab Version 18)
 ```
 
-Kein Build, keine Abhängigkeiten. `routine.js` enthält die Ablauf-Logik, `app.js` Anzeige und Ton, `sw.js` den Offline-Betrieb.
+Kein Build, keine Abhängigkeiten. `scripts/ansagen.mjs` erzeugt die Ansagen. `routine.js` enthält die Ablauf-Logik, `app.js` Anzeige und Ton, `sw.js` den Offline-Betrieb.

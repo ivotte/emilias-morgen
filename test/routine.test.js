@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { erstellePlan, faelligeAnsagen, formatDauer, parseZeit, planAb, startErlaubt, zustand } from "../routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, parseZeit, planAb, sprechtexte, startErlaubt, zustand } from "../routine.js";
 
 const config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url)));
 const beispiel = {
@@ -68,4 +68,11 @@ test("fehlerhafte Konfigurationen werden verständlich abgelehnt", () => {
   assert.throws(() => erstellePlan({ ...beispiel, ende: { zeit: "07:30" } }), /muss aber vor/);
   assert.throws(() => erstellePlan({ ...beispiel, phasen: [] }), /phasen/);
   assert.throws(() => erstellePlan({ ...beispiel, startfenster: { von: "06:00", bis: "08:00" } }), /startfenster/);
+});
+
+test("sprechtexte enthält jede Ansage genau einmal", () => {
+  assert.deepEqual(sprechtexte(plan), [
+    "Guten Morgen, Mia!", "Jetzt: A", "Jetzt: B", "Jetzt: C",
+    "Noch 5 Minuten bis: B", "Noch 5 Minuten bis: C", "Super, Mia!",
+  ]);
 });

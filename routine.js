@@ -67,13 +67,18 @@ export function erstellePlan(config) {
   }
 
   return {
-    name, phasen, start: phasen[0].start, ende, ansagen, fenster,
+    name, gruss: `Guten Morgen${name ? `, ${name}` : ""}!`, phasen, start: phasen[0].start, ende, ansagen, fenster,
     schluss: {
       ...config.ende,
       lob: fuelle(config.ende.lob ?? "Super, {name}!", werte),
       maxUeberzug: (config.ende.maxUeberzugMinuten ?? 60) * 60,
     },
   };
+}
+
+/** Alle Texte, die gesprochen werden (für scripts/ansagen.mjs). */
+export function sprechtexte(plan) {
+  return [...new Set([plan.gruss, ...plan.phasen.map((p) => p.ansageJetzt), ...plan.ansagen.map((a) => a.text), plan.schluss.lob])];
 }
 
 /** Darf man jetzt starten? "zuFrueh" | "ja" | "zuSpaet" (die Minute von „bis“ zählt noch mit) */
