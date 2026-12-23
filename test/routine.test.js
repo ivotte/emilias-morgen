@@ -72,8 +72,8 @@ test("fehlerhafte Konfigurationen werden verständlich abgelehnt", () => {
 
 test("sprechtexte enthält jede Ansage genau einmal", () => {
   assert.deepEqual(sprechtexte(plan), [
-    "Guten Morgen, Mia!", "Jetzt: A", "Jetzt: B", "Jetzt: C",
-    "Noch 5 Minuten bis: B", "Noch 5 Minuten bis: C", "Super, Mia!",
+    "Guten Morgen, Mia!", "Noch 5 Minuten bis: B", "Jetzt: B",
+    "Noch 5 Minuten bis: C", "Jetzt: C", "Super, Mia!",
   ]);
 });
 

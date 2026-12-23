@@ -1,12 +1,14 @@
 # Emilias Morgen 🦊
 
-Eine kleine Web-App (PWA), die ein Kind durch die Morgenroutine begleitet. Nach dem Tipp auf **Start** weckt sie den Fuchs und zeigt:
+Eine kleine Web-App (PWA), die ein Kind durch die Morgenroutine begleitet. Öffnet man sie zwischen 6:00 und 7:30 Uhr, geht es von selbst los. Sie zeigt:
 
 - die aktuelle Phase und wie viele Minuten noch bleiben,
 - eine Sonne mit einem Strahl pro Minute: Vergangene Minuten leuchten golden, die letzten fünf sind korallrot,
 - unten den Weg durch den ganzen Morgen.
 
 Fünf Minuten vor jeder weiteren Phase sagt sie „Noch 5 Minuten bis …“, zum Beginn „Jetzt …“.
+
+Lässt das Handy ohne Berührung noch keinen Ton zu, erscheint **Ton an!**. Ein Tipp irgendwo auf den Bildschirm genügt.
 
 Starten kann man von 6:00 bis 7:30 Uhr. Wer vor 7:00 Uhr startet, hat eine längere erste Phase, sonst geht es in der gerade laufenden Phase los. In der letzten Phase beendet der Knopf **Fertig!** die Routine: vor 7:40 Uhr mit Lob, danach ohne Kommentar. Ab 7:40 Uhr zählt die App hoch, wie lange die Zeit schon überschritten ist.
 
@@ -26,7 +28,8 @@ Alles steht in [`config.json`](config.json). Jede Phase dauert bis zum Beginn de
 | `name` | Name des Kindes (für Titel und Ansagen) |
 | `stimme.id`, `modell` | Stimme und Modell bei ElevenLabs |
 | `vorwarnungMinuten` | Wie lange vorher „Noch … Minuten“ kommt (0 = nie) |
-| `startfenster.von`, `bis` | Wann der Start-Knopf funktioniert |
+| `startfenster.von`, `bis` | Wann die Routine starten kann |
+| `gruss` | Erste Ansage nach dem Start |
 | `phasen[].start` | Beginn, z. B. `"07:25"` |
 | `phasen[].titel`, `symbol` | Überschrift und Emoji |
 | `phasen[].bild` | Was der Fuchs macht: `zaehne`, `fruehstueck`, `jacke` oder weglassen |
