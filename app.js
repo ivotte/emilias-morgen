@@ -47,7 +47,6 @@ const KLANG = { bald: [660, 880], jetzt: [523, 659, 784, 1047], lob: [523, 659, 
 
 // Vorab erzeugte Ansagen (audio/, siehe scripts/ansagen.mjs): Text → AudioBuffer
 const aufnahmen = new Map();
-let aufnahmenGeladen;
 async function ladeAufnahmen() {
   const index = await (await fetch("audio/index.json")).json();
   const decoder = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
@@ -63,7 +62,6 @@ async function ladeAufnahmen() {
 // den Tonkanal und schaltet alles andere stumm, ohne dass der AudioContext es meldet.
 let mitAufnahmen = false;
 let stimmLauf = 0;    // wird erhöht, um laufende Ansagen abzubrechen
-let tonFrei = false;  // Browser erlauben Ton oft erst nach der ersten Berührung
 let quellen = [];
 function schweig() {
   stimmLauf++;
@@ -110,10 +108,8 @@ function sprichGeraet(text) {
 window.speechSynthesis?.getVoices(); // stößt das Laden der Stimmen an
 
 function sage(ansage) {
-  if (tonFrei) {
-    klang(KLANG[ansage.art]);
-    setTimeout(() => { if (takt) sprich(ansage.text); }, KLANG[ansage.art].length * 170 + 350);
-  }
+  klang(KLANG[ansage.art]);
+  setTimeout(() => { if (takt) sprich(ansage.text); }, KLANG[ansage.art].length * 170 + 350);
   blase(ansage.text, true);
 }
 
@@ -131,7 +127,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !grundplan) return;
   // Das Handy hält die App oft über Nacht offen: Ein neuer Tag beginnt wieder am Anfang.
   if (!simulation && laufTag && laufTag !== heute()) { laufTag = ""; startseite(); }
-  if (takt) { tonBereit(); bleibWach(); tick(); } else autostart();
+  if (takt) { tonBereit(); bleibWach(); tick(); }
 });
 
 /* ---------- Darstellung ---------- */
@@ -331,66 +327,29 @@ function offenerLauf(t) {
 
 let laufTag = "";     // Tag, an dem die gezeigte Routine gestartet wurde
 
-function beginne(t, begonnen) {
-  merkeLauf(begonnen ?? { start: t, vorgezogen: [] });
-  laufTag = heute();
-  plan = lauf.vorgezogen.reduce((p, [index, zeit]) => zieheVor(p, index, zeit), planAb(grundplan, lauf.start));
-  pfadBauen();
-  zuletzt = t;
-  gezeigt = "";
-  tonFrei = false;
-  takt = setInterval(tick, 250);
-  bleibWach();
-  tick();
-  blase(plan.gruss, true);
-}
-
-/** Ab jetzt darf es klingen. Auf dem iPhone muss das direkt aus einer Berührung heraus passieren. */
-function begruesse() {
-  tonFrei = true;
-  $("ton").hidden = true;
-  mitAufnahmen = alleAufnahmen();
-  sprich(plan.gruss);
-}
-const alleAufnahmen = () => sprechtexte(plan).every((text) => aufnahmen.has(text));
-
 function starten() {
   tonBereit();
   const t = jetzt();
   const begonnen = offenerLauf(t);
   const erlaubt = startErlaubt(grundplan, t);
   if (begonnen === null && erlaubt !== "ja") { nichtJetzt(erlaubt); return; }
-  beginne(t, begonnen);
-  begruesse();
+  merkeLauf(begonnen ?? { start: t, vorgezogen: [] });
+  laufTag = heute();
+  plan = lauf.vorgezogen.reduce((p, [index, zeit]) => zieheVor(p, index, zeit), planAb(grundplan, lauf.start));
+  mitAufnahmen = sprechtexte(plan).every((text) => aufnahmen.has(text));
+  pfadBauen();
+  zuletzt = t;
+  gezeigt = "";
+  takt = setInterval(tick, 250);
+  bleibWach();
+  tick();
+  // Die Gerätestimme muss auf dem iPhone direkt im Tipp auf „Start“ loslegen, sonst bleibt sie später stumm.
+  sprich(plan.gruss);
+  blase(plan.gruss, true);
 }
 
-/** Beim Öffnen der App: Passt die Uhrzeit, geht es von selbst los. */
-async function autostart() {
-  const t = jetzt();
-  const begonnen = offenerLauf(t);
-  if (takt || gezeigt !== "start" || document.visibilityState !== "visible") return;
-  if (begonnen === null && startErlaubt(grundplan, t) !== "ja") return;
-  beginne(t, begonnen);
-  const dieser = takt;
-  const warte = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  await Promise.race([aufnahmenGeladen, warte(4000)]);
-  if (takt !== dieser || tonFrei) return;
-  tonBereit();
-  for (let i = 0; i < 6 && audio?.state !== "running"; i++) await warte(100);
-  if (takt !== dieser || tonFrei) return;
-  const beruehrt = navigator.userActivation?.hasBeenActive ?? false;
-  if (audio?.state === "running" && (alleAufnahmen() || beruehrt)) begruesse();
-  else $("ton").hidden = false;
-}
-
-// Irgendein Tipp genügt, um den Ton freizugeben oder nach einer Unterbrechung zurückzuholen.
-for (const art of ["touchend", "click"]) {
-  document.addEventListener(art, () => {
-    if (!takt) return;
-    tonBereit();
-    if (!tonFrei) begruesse();
-  }, { capture: true });
-}
+// Ein Tipp holt den Ton zurück, falls ihn z. B. ein Anruf unterbrochen hat.
+for (const art of ["touchend", "click"]) document.addEventListener(art, () => { if (takt) tonBereit(); });
 
 function nichtJetzt(grund) {
   const { von, bis } = grundplan.fenster;
@@ -412,7 +371,7 @@ function fertig() {
   if (!rechtzeitig) { startseite(); return; }
   anhalten();
   schweig();
-  $("fertig").hidden = $("ton").hidden = true;
+  $("fertig").hidden = true;
   const { titel = "Geschafft!", lob } = plan.schluss;
   wechsle("ende", { ansicht: "ende", titel, bild: "ende", ruhig: lob });
   setzeZahl("", "🌟", "");
@@ -426,7 +385,6 @@ function fertig() {
 
 function startseite() {
   anhalten();
-  $("ton").hidden = true;
   schweig();
   simulation = null;
   testUhr();
@@ -458,8 +416,7 @@ try {
   if (!antwort.ok) throw new Error("config.json wurde nicht gefunden.");
   grundplan = erstellePlan(await antwort.json());
   startseite();
-  aufnahmenGeladen = ladeAufnahmen().catch(console.warn);
-  autostart();
+  ladeAufnahmen().catch(console.warn);
 } catch (fehler) {
   $("blase").textContent = `Fehler in der Konfiguration: ${fehler.message}`;
   $("start").disabled = true;
