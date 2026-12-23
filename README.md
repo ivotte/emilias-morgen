@@ -31,7 +31,7 @@ Alles steht in [`config.json`](config.json). Jede Phase dauert bis zum Beginn de
 | `phasen[].titel`, `symbol` | Überschrift und Emoji |
 | `phasen[].bild` | Was der Fuchs macht: `zaehne`, `fruehstueck`, `jacke` oder weglassen |
 | `phasen[].ansageBald`, `ansageJetzt` | Gesprochene Texte; `{minuten}` und `{name}` werden ersetzt |
-| `phasen[].schritte` | Optional: Aufgaben zum Abhaken |
+| `phasen[].schritte` | Optional: Aufgaben zum Abhaken. Sind alle erledigt, beginnt sofort die nächste Phase |
 | `phasen[].spruch` | Optional: Text in der Sprechblase |
 | `ende.zeit` | Bis wann alles fertig sein soll |
 | `ende.titel`, `symbol`, `lob` | Überschrift, Emoji und gesprochenes Lob |

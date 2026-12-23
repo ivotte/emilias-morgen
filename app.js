@@ -1,4 +1,4 @@
-import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, sprechtexte, startErlaubt, zustand } from "./routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, sprechtexte, startErlaubt, zieheVor, zustand } from "./routine.js";
 
 const $ = (id) => document.getElementById(id);
 const fuchs = document.querySelector("#fuchs svg");
@@ -169,10 +169,30 @@ function schritteBauen(liste) {
       b.setAttribute("aria-pressed", fertig);
       icon.textContent = fertig ? "✅" : s.symbol ?? "⭐";
       if (fertig) { klang([784, 1175], 0.15); hopp(); }
+      pruefeSchritte();
     };
     li.append(b);
     return li;
   }));
+}
+
+/** Alles abgehakt? Nach einem kurzen Moment (falls es ein Vertipper war) beginnt die nächste Phase. */
+let schrittTimer = 0;
+function pruefeSchritte() {
+  clearTimeout(schrittTimer);
+  const { index } = zustand(plan, jetzt());
+  const alle = () => [...$("schritte").querySelectorAll("button")].every((b) => b.getAttribute("aria-pressed") === "true");
+  if (!alle() || index + 1 >= plan.phasen.length) return;
+  schrittTimer = setTimeout(() => {
+    const t = jetzt();
+    if (!takt || zustand(plan, t).index !== index || !alle()) return;
+    plan = zieheVor(plan, index, t);
+    merkeLauf({ ...lauf, vorgezogen: [...lauf.vorgezogen, [index, t]] });
+    pfadBauen();
+    schweig();
+    tick();
+    sage({ art: "jetzt", text: plan.phasen[index + 1].ansageJetzt });
+  }, 1200);
 }
 
 const PFOTEN = 4;
@@ -275,6 +295,7 @@ function tick() {
   zuletzt = t;
 }
 function anhalten() {
+  clearTimeout(schrittTimer);
   clearInterval(takt); takt = null;
   wachhalter?.release().catch(() => {}); wachhalter = null;
 }
@@ -282,9 +303,11 @@ function anhalten() {
 // Merkt sich den heutigen Start: Lädt das Handy die App nach Ende des Startfensters
 // neu oder wird versehentlich ✕ gedrückt, kann man trotzdem weitermachen.
 const heute = () => new Date().toDateString();
-function merkeLauf(start) {
+let lauf;             // { start, vorgezogen: [[Phase, Uhrzeit], …] }
+function merkeLauf(neu) {
+  lauf = neu;
   if (simulation) return;
-  try { localStorage.setItem("lauf", JSON.stringify({ tag: heute(), start })); } catch { /* privater Modus */ }
+  try { localStorage.setItem("lauf", JSON.stringify({ tag: heute(), ...lauf })); } catch { /* privater Modus */ }
 }
 function vergissLauf() {
   if (simulation) return;
@@ -293,8 +316,9 @@ function vergissLauf() {
 function offenerLauf(t) {
   if (simulation) return null;
   try {
-    const lauf = JSON.parse(localStorage.getItem("lauf"));
-    return lauf?.tag === heute() && lauf.start <= t && t < grundplan.ende + grundplan.schluss.maxUeberzug ? lauf.start : null;
+    const alt = JSON.parse(localStorage.getItem("lauf"));
+    if (alt?.tag !== heute() || alt.start > t || t >= grundplan.ende + grundplan.schluss.maxUeberzug) return null;
+    return { start: alt.start, vorgezogen: alt.vorgezogen ?? [] };
   } catch { return null; }
 }
 
@@ -304,9 +328,9 @@ function starten() {
   const begonnen = offenerLauf(t);
   const erlaubt = startErlaubt(grundplan, t);
   if (begonnen === null && erlaubt !== "ja") { nichtJetzt(erlaubt); return; }
-  plan = planAb(grundplan, begonnen ?? t);
+  merkeLauf(begonnen ?? { start: t, vorgezogen: [] });
+  plan = lauf.vorgezogen.reduce((p, [index, zeit]) => zieheVor(p, index, zeit), planAb(grundplan, lauf.start));
   mitAufnahmen = sprechtexte(plan).every((text) => aufnahmen.has(text));
-  merkeLauf(begonnen ?? t);
   pfadBauen();
   zuletzt = t;
   gezeigt = "";

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { erstellePlan, faelligeAnsagen, formatDauer, parseZeit, planAb, sprechtexte, startErlaubt, zustand } from "../routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, parseZeit, planAb, sprechtexte, startErlaubt, zieheVor, zustand } from "../routine.js";
 
 const config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url)));
 const beispiel = {
@@ -75,4 +75,14 @@ test("sprechtexte enthält jede Ansage genau einmal", () => {
     "Guten Morgen, Mia!", "Jetzt: A", "Jetzt: B", "Jetzt: C",
     "Noch 5 Minuten bis: B", "Noch 5 Minuten bis: C", "Super, Mia!",
   ]);
+});
+
+test("vorzeitig fertig: nächste Phase beginnt sofort und wird länger", () => {
+  const neu = zieheVor(plan, 0, z("07:12"));
+  assert.equal(zustand(neu, z("07:12")).index, 1);
+  assert.deepEqual([neu.phasen[1].start, neu.phasen[1].ende], [z("07:12"), z("07:35")]);
+  const log = [];
+  for (let t = z("07:12"); t < z("07:45"); t++) for (const a of faelligeAnsagen(neu, t, t + 1)) log.push([t + 1, a.art, a.phase]);
+  assert.deepEqual(log, [[z("07:30"), "bald", 2], [z("07:35"), "jetzt", 2]]);
+  assert.equal(zieheVor(plan, 2, z("07:36")), plan);
 });

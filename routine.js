@@ -94,6 +94,17 @@ export function planAb(plan, startZeit) {
   return { ...plan, start: startZeit, phasen: [{ ...erste, start: startZeit }, ...rest] };
 }
 
+/**
+ * Phase „index“ ist schon fertig: Die nächste beginnt sofort und dauert dafür länger.
+ * Ihre eigenen Ansagen nach der Uhr entfallen, alle späteren bleiben.
+ */
+export function zieheVor(plan, index, jetzt) {
+  if (index + 1 >= plan.phasen.length) return plan;
+  const phasen = plan.phasen.map((p, i) =>
+    i === index ? { ...p, ende: jetzt } : i === index + 1 ? { ...p, start: jetzt } : p);
+  return { ...plan, phasen, ansagen: plan.ansagen.filter((a) => a.phase !== index + 1) };
+}
+
 /** Aktuelle Phase; nach dem Ende bleibt es die letzte, mit den überzogenen Sekunden. */
 export function zustand(plan, jetzt) {
   if (jetzt >= plan.ende) return { index: plan.phasen.length - 1, ueberzogen: jetzt - plan.ende };
