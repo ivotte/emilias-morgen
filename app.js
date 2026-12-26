@@ -1,4 +1,4 @@
-import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, sprechtexte, startErlaubt, zieheVor, zustand } from "./routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, sprechtexte, startErlaubt, verschiebe, zieheVor, zustand } from "./routine.js";
 
 const $ = (id) => document.getElementById(id);
 const fuchs = document.querySelector("#fuchs svg");
@@ -11,12 +11,12 @@ let zuletzt = 0;      // Uhrzeit des letzten Takts
 let gezeigt = "";     // zuletzt aufgebaute Ansicht
 let blaseTimer = 0;
 
-/* ---------- Uhr (echt, oder simuliert für Probelauf und Tests) ---------- */
+/* ---------- Uhr (echt oder simuliert) ---------- */
 
-let simulation = null;
-function simuliere(ab, tempo) { simulation = { ab, tempo, t0: performance.now() }; }
+let simulation = null; // läuft über Mitternacht einfach weiter (24:00, 24:01, …)
+function simuliere(ab, tempo) { simulation = { ab, tempo, t0: Date.now() }; }
 function jetzt() {
-  if (simulation) return simulation.ab + ((performance.now() - simulation.t0) / 1000) * simulation.tempo;
+  if (simulation) return simulation.ab + ((Date.now() - simulation.t0) / 1000) * simulation.tempo;
   const d = new Date();
   return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
 }
@@ -327,15 +327,15 @@ function offenerLauf(t) {
 
 let laufTag = "";     // Tag, an dem die gezeigte Routine gestartet wurde
 
-function starten() {
+function starten(basis = grundplan) {
   tonBereit();
   const t = jetzt();
   const begonnen = offenerLauf(t);
-  const erlaubt = startErlaubt(grundplan, t);
+  const erlaubt = startErlaubt(basis, t);
   if (begonnen === null && erlaubt !== "ja") { nichtJetzt(erlaubt); return; }
   merkeLauf(begonnen ?? { start: t, vorgezogen: [] });
   laufTag = heute();
-  plan = lauf.vorgezogen.reduce((p, [index, zeit]) => zieheVor(p, index, zeit), planAb(grundplan, lauf.start));
+  plan = lauf.vorgezogen.reduce((p, [index, zeit]) => zieheVor(p, index, zeit), planAb(basis, lauf.start));
   mitAufnahmen = sprechtexte(plan).every((text) => aufnahmen.has(text));
   pfadBauen();
   zuletzt = t;
@@ -356,11 +356,25 @@ function nichtJetzt(grund) {
   $("blase").replaceChildren(grund === "zuFrueh"
     ? `Pssst, noch ein bisschen schlafen! Ab ${formatZeit(von)} Uhr kannst du starten.`
     : `Starten kannst du morgens von ${formatZeit(von)} bis ${formatZeit(bis)} Uhr.`);
-  if (grund === "zuFrueh") return;
-  const b = document.createElement("button");
-  b.type = "button"; b.className = "probelauf"; b.textContent = "Probelauf (2 Minuten)";
-  b.onclick = () => { simuliere(grundplan.start, Math.max(1, (grundplan.ende - grundplan.start) / 120)); starten(); };
-  $("blase").append(b);
+  const knopf = (text, onclick) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "simulation"; b.textContent = text; b.onclick = onclick;
+    $("blase").append(b);
+  };
+  knopf("Simulation (2\u00a0min)", simuliereKurz);
+  knopf("Simulation (Echtzeit)", simuliereEchtzeit);
+}
+
+/** Der ganze Morgen im Zeitraffer, mit den Uhrzeiten aus der Konfiguration. */
+function simuliereKurz() {
+  simuliere(grundplan.start, Math.max(1, (grundplan.ende - grundplan.start) / 120));
+  starten();
+}
+/** Der ganze Morgen in voller Länge: Die Uhr geht richtig, dafür beginnt die erste Phase in dieser Minute. */
+function simuliereEchtzeit() {
+  const t = jetzt();
+  simuliere(t, 1);
+  starten(verschiebe(grundplan, Math.floor(t / 60) * 60));
 }
 
 /** „Fertig!“ in der letzten Phase: Lob, wenn es rechtzeitig war, sonst kommentarlos zurück. */
@@ -405,7 +419,7 @@ function testUhr() {
   if (params.has("jetzt")) simuliere(parseZeit(params.get("jetzt")), Number(params.get("tempo")) || 1);
 }
 
-$("start").onclick = starten;
+$("start").onclick = () => starten();
 $("stopp").onclick = startseite;
 $("fertig").onclick = fertig;
 $("fuchs").onclick = () => { hopp(); klang([880, 1175, 988], 0.12); };

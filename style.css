@@ -78,6 +78,7 @@ h1 { grid-column: 1 / -1; text-align: center; font-size: clamp(2rem, 9.500vw, 3r
 #blase { position: relative; background: var(--creme); color: var(--tinte); border-radius: 22px; padding: 14px 16px; font-size: 1.200rem; font-weight: 700; line-height: 1.250; }
 #blase::before { content: ""; position: absolute; left: -11px; top: 50%; margin-top: -10px; border: 10px solid transparent; border-left: 0; border-right: 13px solid var(--creme); }
 #blase.laut { background: var(--gold); } #blase.laut::before { border-right-color: var(--gold); }
+.simulation { display: block; width: 100%; margin-top: 8px; min-height: 44px; padding: 6px 8px; border-radius: 14px; background: var(--tinte); color: #fff; font-size: 1rem; }
 #schritte { list-style: none; padding: 0; display: grid; gap: 8px; }
 #schritte button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 9px; padding: 6px 12px; text-align: left; font-weight: 700; font-size: 1.050rem; line-height: 1.1; border-radius: 16px; background: var(--creme); color: var(--tinte); }
 #schritte span { font-size: 1.500rem; }
@@ -103,10 +104,9 @@ body[data-ansicht="ende"] .zahl b { font-size: calc(var(--s) * .3); }
 @media (orientation: landscape) and (max-height: 560px) {
   main { max-width: 960px; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
   header { grid-column: 1 / -1; grid-template-columns: auto 1fr auto; } h1 { grid-column: 2; grid-row: 1; font-size: 1.700rem; } #stopp { grid-column: 3; }
-  .sonne { grid-row: 2 / 4; } .buehne { min-height: 0; } #fuchs svg { max-height: 44vh; }
+  .sonne { grid-row: 2 / 4; } .buehne { min-height: 0; } #blase { font-size: 1rem; padding: 10px 12px; } .simulation { font-size: .9rem; } #fuchs svg { max-height: 44vh; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } #konfetti { display: none; } }
-.probelauf { display: block; margin-top: 8px; min-height: 44px; padding: 6px 14px; border-radius: 14px; background: var(--tinte); color: #fff; font-size: 1rem; }
 #fertig { width: 100%; min-height: 60px; margin-top: 12px; border-radius: 20px; font-size: 1.600rem; font-weight: 900; background: #fff; color: #24683f; box-shadow: 0 5px 0 #a9d3b8; }
 #fertig:active { transform: translateY(4px); box-shadow: 0 1px 0 #a9d3b8; }
 body.ueberzogen .scheibe { fill: #ffa694; }

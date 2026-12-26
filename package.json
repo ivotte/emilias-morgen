@@ -2,5 +2,5 @@
   "name": "emilias-morgen",
   "private": true,
   "type": "module",
-  "scripts": { "start": "python3 -m http.server 8123", "test": "node --test test/", "ansagen": "node scripts/ansagen.mjs" }
+  "scripts": { "start": "python3 -m http.server 8123", "test": "node --test", "ansagen": "node scripts/ansagen.mjs" }
 }

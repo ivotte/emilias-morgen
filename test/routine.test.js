@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { erstellePlan, faelligeAnsagen, formatDauer, parseZeit, planAb, sprechtexte, startErlaubt, zieheVor, zustand } from "../routine.js";
+import { erstellePlan, faelligeAnsagen, formatDauer, formatZeit, parseZeit, planAb, sprechtexte, startErlaubt, verschiebe, zieheVor, zustand } from "../routine.js";
 
 const config = JSON.parse(readFileSync(new URL("../config.json", import.meta.url)));
 const beispiel = {
@@ -85,4 +85,14 @@ test("vorzeitig fertig: nächste Phase beginnt sofort und wird länger", () => {
   for (let t = z("07:12"); t < z("07:45"); t++) for (const a of faelligeAnsagen(neu, t, t + 1)) log.push([t + 1, a.art, a.phase]);
   assert.deepEqual(log, [[z("07:30"), "bald", 2], [z("07:35"), "jetzt", 2]]);
   assert.equal(zieheVor(plan, 2, z("07:36")), plan);
+});
+
+test("verschobener Ablauf (Simulation in Echtzeit), auch über Mitternacht", () => {
+  const spaet = verschiebe(plan, z("23:30"));
+  assert.equal(startErlaubt(spaet, z("23:30:40")), "ja");
+  assert.deepEqual([...spaet.phasen.map((p) => p.start), spaet.ende].map(formatZeit), ["23:30", "23:55", "0:05", "0:10"]);
+  const log = [];
+  for (let t = z("23:30"); t < z("23:30") + 3000; t++) for (const a of faelligeAnsagen(spaet, t, t + 1)) log.push([formatZeit(t + 1), a.art, a.phase]);
+  assert.deepEqual(log, [["23:50", "bald", 1], ["23:55", "jetzt", 1], ["0:00", "bald", 2], ["0:05", "jetzt", 2]]);
+  assert.equal(plan.start, z("07:00"));
 });

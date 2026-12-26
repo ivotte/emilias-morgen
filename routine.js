@@ -10,7 +10,7 @@ export function parseZeit(text) {
 
 export function formatZeit(sek) {
   const min = Math.floor(sek / 60);
-  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+  return `${Math.floor(min / 60) % 24}:${String(min % 60).padStart(2, "0")}`;
 }
 
 const fuelle = (text, werte) => text.replace(/\{(\w+)\}/g, (ganz, k) => werte[k] ?? ganz);
@@ -92,6 +92,19 @@ export function planAb(plan, startZeit) {
   if (startZeit >= plan.start) return plan;
   const [erste, ...rest] = plan.phasen;
   return { ...plan, start: startZeit, phasen: [{ ...erste, start: startZeit }, ...rest] };
+}
+
+/** Derselbe Ablauf, aber die erste Phase beginnt zu „startZeit“ (kann über Mitternacht hinausgehen). */
+export function verschiebe(plan, startZeit) {
+  const um = startZeit - plan.start;
+  return {
+    ...plan,
+    start: plan.start + um,
+    ende: plan.ende + um,
+    fenster: { von: plan.fenster.von + um, bis: plan.fenster.bis + um },
+    phasen: plan.phasen.map((p) => ({ ...p, start: p.start + um, ende: p.ende + um })),
+    ansagen: plan.ansagen.map((a) => ({ ...a, zeit: a.zeit + um })),
+  };
 }
 
 /**

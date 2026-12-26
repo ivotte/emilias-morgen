@@ -53,7 +53,12 @@ Den Namen unter dem App-Symbol legt `manifest.webmanifest` fest (auf dem iPhone 
 
 ## Ausprobieren und entwickeln
 
-Nach dem Ende des Startfensters bietet **Start** einen Probelauf in zwei Minuten an. Außerdem lässt sich die Uhr über die Adresse stellen: `?jetzt=07:19:50`, wahlweise mit Zeitraffer `&tempo=10`.
+Außerhalb des Startfensters bietet **Start** zwei Simulationen an:
+
+- **Simulation (2 min):** der ganze Morgen im Zeitraffer, mit den Uhrzeiten aus der Konfiguration.
+- **Simulation (Echtzeit):** der ganze Morgen in voller Länge und mit der echten Uhrzeit. Die erste Phase beginnt sofort, alle weiteren Zeiten verschieben sich entsprechend.
+
+Außerdem lässt sich die Uhr über die Adresse stellen: `?jetzt=07:19:50`, wahlweise mit Zeitraffer `&tempo=10`.
 
 ```bash
 npm start   # http://localhost:8123
